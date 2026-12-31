@@ -1074,21 +1074,23 @@ function enterDashboard() {
   startLicenseListener();
 }
 
-function startLicenseListener() {
+async function startLicenseListener() {
   stopLicenseListener();
   if (!currentApp || !currentUser) return;
 
-  if (isYafaiMode()) {
-    const colRef = collection(dbYafai, YAFAI_COLLECTION);
-    unsubscribeLicenses = onSnapshot(
-      colRef,
-      (snap) => {
-        licenses = [];
-        snap.forEach((docSnap) => {
-          licenses.push(normalizeYafaiDevice(docSnap));
-        });
-        licenses.sort((a, b) => (b.lastSeenAtMillis || b.updatedAtMillis || b.createdAtMillis) - (a.lastSeenAtMillis || a.updatedAtMillis || a.createdAtMillis));
-        draw();
-      },
-      (err) => {
-        console.error("yafai devi
+  // Refresh the Google/Firebase session before opening the Firestore listener.
+  try {
+    await currentUser.getIdToken(true);
+  } catch (err) {
+    console.error("Firebase token refresh failed:", err);
+    toast("تعذر تحديث جلسة الدخول. سجّل الخروج ثم ادخل مجدداً.");
+    return;
+  }
+
+  licenses = [];
+  draw();
+  const appAtStart = currentApp;
+  const dbLabel = isYafaiMode()
+    ? `اليافعي سوفت / ${YAFAI_FIRESTORE_DATABASE_ID} / ${YAFAI_COLLECTION}`
+    : isDaftrMode()
+      ? `دفتر الحسابات برو / ${DAF
